@@ -8,7 +8,7 @@ import tempfile
 import threading
 import time
 import uuid
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -609,12 +609,19 @@ class DockerManager:
         *,
         timeout_sec: float = 60.0,
         user: str | None = None,
+        env: Mapping[str, str] | None = None,
+        workdir: str | None = None,
     ) -> ExecResult:
         if not command:
             raise ValueError("command must not be empty.")
         subargs: list[str] = ["exec", "-T"]
         if user is not None:
             subargs.extend(["-u", user])
+        if workdir is not None:
+            subargs.extend(["-w", workdir])
+        if env is not None:
+            for key in sorted(env):
+                subargs.extend(["-e", f"{key}={env[key]}"])
         subargs.append(service)
         subargs.extend(command)
         return self._runner.run(
